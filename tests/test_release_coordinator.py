@@ -228,6 +228,28 @@ def test_ensure_source_tag_refuses_to_move_existing_tag(monkeypatch):
         coordinator.ensure_source_tag({'id': 'agent-common', 'tag': 'v1.1.0', 'source_ref': sha})
 
 
+def test_prepare_ensures_source_tags_before_verifying_drafts(monkeypatch, tmp_path):
+    calls = []
+    components = [
+        {'id': 'agent-linux', 'tag': 'v1.0.2', 'source_ref': 'a' * 40},
+        {'id': 'platform', 'tag': 'v1.0.2', 'source_ref': 'b' * 40},
+    ]
+    manifest = {'components': components}
+    monkeypatch.setattr(coordinator, 'check_feed_versions', lambda *args: calls.append('feed'))
+    monkeypatch.setattr(coordinator, 'stage_candidate_releases', lambda *args: calls.append('stage'))
+    monkeypatch.setattr(
+        coordinator,
+        'ensure_source_tag',
+        lambda component: calls.append(f"tag:{component['id']}"),
+    )
+    monkeypatch.setattr(coordinator, 'verify_draft_releases', lambda *args: calls.append('verify'))
+    monkeypatch.setattr(coordinator, 'stage_records', lambda *args: calls.append('records'))
+
+    coordinator.prepare(manifest, tmp_path, '1.0.2-issue-1')
+
+    assert calls == ['feed', 'stage', 'tag:agent-linux', 'tag:platform', 'verify', 'records']
+
+
 def test_draft_release_is_created_from_successful_candidate_artifacts(monkeypatch):
     names = {'guardian-agent.msi', 'guardian-agent.msi.sha256'}
     component = {

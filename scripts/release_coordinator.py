@@ -489,6 +489,8 @@ def preflight(manifest: dict[str, Any], components_dir: Path) -> None:
 def prepare(manifest: dict[str, Any], components_dir: Path, release_run_id: str) -> None:
     check_feed_versions(manifest, components_dir)
     stage_candidate_releases(manifest, release_run_id)
+    for component in manifest["components"]:
+        ensure_source_tag(component)
     verify_draft_releases(manifest)
     stage_records(manifest, components_dir)
 
