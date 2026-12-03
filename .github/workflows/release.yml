@@ -278,7 +278,7 @@ jobs:
           python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
           python scripts/release_request.py stage-pr-files --state /tmp/state.json --destination release-pr
           python -m jsonschema --instance release-pr/feed.json schema/feed.schema.json
-          python -m pytest -q
+          python -m pytest -q tests
           version="$(python -c 'import json; print(json.load(open("/tmp/state.json"))["version"])')"
           git -C release-pr config user.name "github-actions[bot]"
           git -C release-pr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
