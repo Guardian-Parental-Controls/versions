@@ -250,6 +250,46 @@ def test_prepare_ensures_source_tags_before_verifying_drafts(monkeypatch, tmp_pa
     assert calls == ['feed', 'stage', 'tag:agent-linux', 'tag:platform', 'verify', 'records']
 
 
+def test_stage_candidates_cli_ensures_tags_after_staging(monkeypatch, tmp_path):
+    manifest = {
+        'components': [
+            {'id': 'agent-linux'},
+            {'id': 'platform'},
+        ]
+    }
+    manifest_path = tmp_path / 'release.json'
+    calls = []
+
+    monkeypatch.setattr(
+        sys,
+        'argv',
+        [
+            'release_coordinator.py',
+            str(manifest_path),
+            '--action',
+            'stage-candidates',
+            '--release-run-id',
+            'test-run',
+        ],
+    )
+    monkeypatch.setattr(coordinator, 'load_manifest', lambda _path: manifest)
+    monkeypatch.setattr(
+        coordinator,
+        'stage_candidate_releases',
+        lambda _manifest, _run_id: calls.append('stage'),
+    )
+    monkeypatch.setattr(
+        coordinator,
+        'ensure_source_tag',
+        lambda component: calls.append(f"tag:{component['id']}"),
+    )
+
+    coordinator.main()
+
+    assert calls == ['stage', 'tag:agent-linux', 'tag:platform']
+    assert manifest_path.exists()
+
+
 def test_draft_release_is_created_from_successful_candidate_artifacts(monkeypatch):
     names = {'guardian-agent.msi', 'guardian-agent.msi.sha256'}
     component = {

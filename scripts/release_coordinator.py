@@ -552,6 +552,8 @@ def main() -> int:
         wait_for_builds(manifest, release_run_id, args.timeout_seconds)
     elif args.action == "stage-candidates":
         stage_candidate_releases(manifest, release_run_id)
+        for component in manifest["components"]:
+            ensure_source_tag(component)
         args.manifest.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     elif args.action == "verify":
         verify_draft_releases(manifest)
