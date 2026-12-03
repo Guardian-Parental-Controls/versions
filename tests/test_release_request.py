@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -60,6 +61,38 @@ def test_release_please_pr_output_normalizes_head_branch(payload):
 def test_release_please_pr_output_requires_branch_and_number():
     with pytest.raises(ValueError, match="number and head branch"):
         decode_release_please_pr({"headBranchName": "release-please--branches--main"})
+
+
+def test_update_pr_body_cli_uses_write_token(monkeypatch, tmp_path):
+    state_path = tmp_path / 'state.json'
+    state_path.write_text(json.dumps({'release_pr_number': 2}))
+    notes_path = tmp_path / 'release-notes.md'
+    notes_path.write_text('Release notes')
+    captured = {}
+
+    def fake_update(pr_number, state, notes, token):
+        captured['token'] = token
+
+    monkeypatch.setattr(release_request, 'update_release_pr_body', fake_update)
+    monkeypatch.setattr(
+        sys,
+        'argv',
+        [
+            'release_request.py',
+            'update-pr-body',
+            '--state',
+            str(state_path),
+            '--notes',
+            str(notes_path),
+        ],
+    )
+    monkeypatch.setenv('ISSUE_TOKEN', 'issue-read-token')
+    monkeypatch.setenv('SOURCE_TOKEN', 'notes-read-token')
+    monkeypatch.setenv('GH_TOKEN', 'release-write-token')
+
+    release_request.main()
+
+    assert captured['token'] == 'release-write-token'
 
 
 def test_release_pr_body_links_notes_without_embedding_them(monkeypatch, tmp_path):

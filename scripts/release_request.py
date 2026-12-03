@@ -685,8 +685,9 @@ def main() -> int:
     stage.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args()
 
-    issue_token = os.environ.get("ISSUE_TOKEN") or os.environ.get("GH_TOKEN", "")
-    source_token = os.environ.get("SOURCE_TOKEN") or os.environ.get("GH_TOKEN", "")
+    gh_token = os.environ.get("GH_TOKEN", "")
+    issue_token = os.environ.get("ISSUE_TOKEN") or gh_token
+    source_token = os.environ.get("SOURCE_TOKEN") or gh_token
     if args.command == "inspect":
         result = inspect_issue(args.issue, issue_token, source_token)
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -730,7 +731,7 @@ def main() -> int:
         if not state.get("release_pr_number"):
             raise ValueError("release PR number has not been recorded")
         update_release_pr_body(
-            int(state["release_pr_number"]), state, args.notes, source_token
+            int(state["release_pr_number"]), state, args.notes, gh_token
         )
     elif args.command == "close-issue":
         state = json.loads(args.state.read_text(encoding="utf-8"))
