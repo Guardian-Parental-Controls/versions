@@ -1,0 +1,12 @@
+{
+  "version": "1.0.1",
+  "repositories": {
+    "agent-common": "fc2a238c3d18e075e8092f2ce2711a6912ef1690",
+    "agent-linux": "dead44a89ac8f21af0b74ac052a4f439c22f06a6",
+    "agent-windows": "e7d61827a1f460e1b091c3de1aa20ffa430ee2ce",
+    "agent-android": "06956387bb36ab4d9fd38432d0cbc119107538f7",
+    "platform": "532c1068056367728422c69c7d5d297ed54a9180",
+    "docs": "7465728510befede536d0a5562d82704cbce5855",
+    "translations": "5da57378804095bc33a1df6ee67e40a133a677fc"
+  }
+}

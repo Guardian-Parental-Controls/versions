@@ -1,0 +1,6 @@
+{
+  "release-type": "simple",
+  "changelog-path": "CHANGELOG.md",
+  "pull-request-title-pattern": "chore: release ${version}",
+  "pull-request-header": "This pull request was generated from a coordinated release request. Component versions and release notes are derived from pinned repository commits."
+}

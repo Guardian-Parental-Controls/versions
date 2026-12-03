@@ -1,0 +1,16 @@
+name: Coordinated release request
+description: Request a new coordinated release of Guardian components.
+title: "[Release] Request coordinated release"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The release version is calculated from platform commits since the last coordinated release. CI will pin source revisions, build and publish the component artifacts, then open a Release Please pull request with the feed update and cross-repository notes.
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Release context
+      description: Optional context for reviewers. Release notes are generated from commits since the last release baselines.
+      placeholder: Why is a coordinated release needed now?
+    validations:
+      required: false

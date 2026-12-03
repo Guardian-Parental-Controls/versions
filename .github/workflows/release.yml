@@ -1,0 +1,299 @@
+name: Coordinated release request
+
+on:
+  issues:
+    types: [opened, reopened]
+
+run-name: Release issue #${{ github.event.issue.number }}
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: coordinated-release
+  cancel-in-progress: false
+
+env:
+  SOURCE_REPOSITORIES: versions,agent-common,agent-linux,agent-windows,agent-android,platform,docs,translations
+  BUILD_REPOSITORIES: agent-linux,agent-windows,agent-android,platform
+  RELEASE_REPOSITORIES: versions,agent-common,agent-linux,agent-windows,agent-android,platform
+  NOTES_REPOSITORIES: docs,translations
+
+jobs:
+  inspect-and-dispatch:
+    if: startsWith(github.event.issue.title, '[Release]')
+    runs-on: ubuntu-latest
+    outputs:
+      continue: ${{ steps.inspect.outputs.continue }}
+      version: ${{ steps.inspect.outputs.version }}
+      release_run_id: ${{ steps.inspect.outputs.release_run_id }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Install validation tools
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+      - name: Create source and authorization token
+        id: source-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.GUARDIAN_VERSIONS_APP_ID }}
+          private-key: ${{ secrets.GUARDIAN_VERSIONS_PRIVATE_KEY }}
+          owner: Guardian-Parental-Controls
+          repositories: ${{ env.SOURCE_REPOSITORIES }}
+          permission-checks: read
+          permission-contents: read
+
+      - name: Authorize request and pin release state
+        id: inspect
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          SOURCE_TOKEN: ${{ steps.source-token.outputs.token }}
+          GH_TOKEN: ${{ steps.source-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py inspect \
+            --issue "${{ github.event.issue.number }}" --output /tmp/inspect.json \
+            >> "$GITHUB_OUTPUT"
+
+      - name: Preflight all pinned sources and tags
+        if: steps.inspect.outputs.continue == 'true'
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.source-token.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py write-manifest --state /tmp/state.json --output /tmp/release.json
+          python scripts/release_coordinator.py /tmp/release.json --action preflight
+
+      - name: Create candidate-dispatch token
+        if: steps.inspect.outputs.continue == 'true'
+        id: dispatch-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.GUARDIAN_VERSIONS_APP_ID }}
+          private-key: ${{ secrets.GUARDIAN_VERSIONS_PRIVATE_KEY }}
+          owner: Guardian-Parental-Controls
+          repositories: ${{ env.BUILD_REPOSITORIES }}
+          permission-actions: read
+          permission-contents: write
+
+      - name: Dispatch pinned component builds
+        if: steps.inspect.outputs.continue == 'true'
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py write-manifest --state /tmp/state.json --output /tmp/release.json
+          python scripts/release_request.py progress --state /tmp/state.json \
+            --status "Candidate builds dispatched" \
+            --details "Pinned sources passed CI. Building the coordinated release now."
+          python scripts/release_coordinator.py /tmp/release.json \
+            --action dispatch --release-run-id "${{ steps.inspect.outputs.release_run_id }}"
+
+      - name: Report preflight or dispatch failure
+        if: failure()
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: python scripts/release_request.py fail --issue "$ISSUE_NUMBER" --details "Preflight or candidate dispatch failed. See this workflow run for details."
+        continue-on-error: true
+
+  wait-for-candidates:
+    needs: inspect-and-dispatch
+    if: needs.inspect-and-dispatch.outputs.continue == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Create read-only build status token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.GUARDIAN_VERSIONS_APP_ID }}
+          private-key: ${{ secrets.GUARDIAN_VERSIONS_PRIVATE_KEY }}
+          owner: Guardian-Parental-Controls
+          repositories: ${{ env.BUILD_REPOSITORIES }}
+          permission-actions: read
+          permission-contents: read
+
+      - name: Wait for all component builds
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py progress --state /tmp/state.json \
+            --status "Building components" --details "Waiting for Linux, Windows, Android and platform candidate workflows."
+          python scripts/release_request.py write-manifest --state /tmp/state.json --output /tmp/release.json
+          python scripts/release_coordinator.py /tmp/release.json \
+            --action wait --release-run-id "${{ needs.inspect-and-dispatch.outputs.release_run_id }}" \
+            --timeout-seconds 2700
+
+      - name: Report build failure
+        if: failure()
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: python scripts/release_request.py fail --issue "$ISSUE_NUMBER" --details "One or more candidate builds failed or timed out. See this workflow run for details."
+        continue-on-error: true
+
+  promote-and-open-pr:
+    needs: [inspect-and-dispatch, wait-for-candidates]
+    if: needs.inspect-and-dispatch.outputs.continue == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Install validation tools
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+      - name: Create release and PR token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.GUARDIAN_VERSIONS_APP_ID }}
+          private-key: ${{ secrets.GUARDIAN_VERSIONS_PRIVATE_KEY }}
+          owner: Guardian-Parental-Controls
+          repositories: ${{ env.RELEASE_REPOSITORIES }}
+          permission-actions: read
+          permission-checks: read
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: Create read-only release-notes token
+        id: notes-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ secrets.GUARDIAN_VERSIONS_APP_ID }}
+          private-key: ${{ secrets.GUARDIAN_VERSIONS_PRIVATE_KEY }}
+          owner: Guardian-Parental-Controls
+          repositories: ${{ env.NOTES_REPOSITORIES }}
+          permission-contents: read
+
+      - name: Stage and verify candidate releases
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RELEASE_RUN_ID: ${{ needs.inspect-and-dispatch.outputs.release_run_id }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py write-manifest --state /tmp/state.json --output /tmp/release.json
+          python scripts/release_request.py progress --state /tmp/state.json \
+            --status "Verifying candidate artifacts" --details "All builds succeeded. Staging drafts and checking each asset and checksum."
+          python scripts/release_coordinator.py /tmp/release.json \
+            --action stage-candidates --release-run-id "$RELEASE_RUN_ID"
+          python scripts/release_request.py capture-manifest --issue "$ISSUE_NUMBER" \
+            --manifest /tmp/release.json --status "Candidate artifacts verified" \
+            --details "All expected artifacts and checksums match their successful CI runs."
+          python scripts/release_coordinator.py /tmp/release.json --action verify
+          python scripts/release_coordinator.py /tmp/release.json \
+            --action promote --release-run-id "$RELEASE_RUN_ID" --timeout-seconds 1800
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py progress --state /tmp/state.json \
+            --status "Components published" --details "All component releases and the platform image are published. Preparing the Release Please PR."
+
+      - name: Create Release-As marker
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py create-marker --state /tmp/state.json
+
+      - name: Create Release Please pull request
+        id: release-please
+        uses: googleapis/release-please-action@8b8fd2cc23b2e18957157a9d923d75aa0c6f6ad5 # v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          release-type: simple
+          release-as: ${{ needs.inspect-and-dispatch.outputs.version }}
+          skip-github-release: true
+
+      - name: Record Release Please pull request
+        id: pr-details
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PR_JSON: ${{ steps.release-please.outputs.pr }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          pr = json.loads(os.environ["PR_JSON"])
+          if not pr or not pr.get("number") or not pr.get("headBranchName"):
+              raise SystemExit("Release Please did not create or return a pull request")
+          print(f"number={pr['number']}")
+          print(f"branch={pr['headBranchName']}")
+          PY
+          python scripts/release_request.py record-pr --state /tmp/state.json --pr-json "$PR_JSON"
+
+      - name: Check out Release Please branch
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ steps.pr-details.outputs.branch }}
+          path: release-pr
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Add feed, baselines and cross-repository notes to PR
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SOURCE_TOKEN: ${{ steps.notes-token.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PR_NUMBER: ${{ steps.pr-details.outputs.number }}
+        run: |
+          set -euo pipefail
+          python scripts/release_request.py load-state --issue "$ISSUE_NUMBER" --output /tmp/state.json
+          python scripts/release_request.py stage-pr-files --state /tmp/state.json --destination release-pr
+          python -m jsonschema --instance release-pr/feed.json schema/feed.schema.json
+          python -m pytest -q
+          version="$(python -c 'import json; print(json.load(open("/tmp/state.json"))["version"])')"
+          git -C release-pr config user.name "github-actions[bot]"
+          git -C release-pr config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C release-pr add components/*.json release-baselines.json release-notes/v"$version".md feed.json
+          if ! git -C release-pr diff --cached --quiet; then
+            git -C release-pr commit -m "chore: add coordinated v${version} release records"
+            git -C release-pr push origin HEAD
+          fi
+          python scripts/release_request.py update-pr-body --state /tmp/state.json \
+            --pr-number "$PR_NUMBER" --notes "release-pr/release-notes/v${version}.md"
+          python scripts/release_request.py close-issue --state /tmp/state.json --pr-number "$PR_NUMBER"
+
+      - name: Report promotion or PR failure
+        if: failure()
+        env:
+          ISSUE_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: python scripts/release_request.py fail --issue "$ISSUE_NUMBER" --details "Promotion or Release Please PR finalization failed. Published components may need a retry; see this workflow run."
+        continue-on-error: true

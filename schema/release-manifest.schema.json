@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Guardian coordinated release manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["release_id", "version", "components"],
+  "properties": {
+    "release_id": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "components": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {"$ref": "#/$defs/component"}
+    }
+  },
+  "$defs": {
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_ref", "tag", "build", "expected_assets", "record"],
+      "properties": {
+        "id": {
+          "enum": ["agent-common", "agent-linux", "agent-windows", "agent-android", "platform"]
+        },
+        "source_ref": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "tag": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "build": {"type": "boolean"},
+        "translations_ref": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "expected_assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "pattern": "^[^/\\\\]+$"},
+              "checksum_for": {"type": "string", "minLength": 1},
+              "signature_for": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "record": {
+          "type": "object",
+          "required": ["version", "repository", "artifacts"],
+          "properties": {
+            "version": {"type": "string"},
+            "repository": {"type": "string"},
+            "artifacts": {"type": "array"}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"id": {"const": "platform"}}},
+          "then": {"required": ["translations_ref"]}
+        }
+      ]
+    }
+  }
+}
