@@ -288,7 +288,7 @@ jobs:
             git -C release-pr push origin HEAD
           fi
           python scripts/release_request.py update-pr-body --state /tmp/state.json \
-            --pr-number "$PR_NUMBER" --notes "release-pr/release-notes/v${version}.md"
+            --notes "release-pr/release-notes/v${version}.md"
           python scripts/release_request.py close-issue --state /tmp/state.json --pr-number "$PR_NUMBER"
 
       - name: Report promotion or PR failure
