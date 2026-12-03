@@ -95,6 +95,57 @@ def test_commit_preflight_uses_latest_check_attempt(monkeypatch):
         coordinator.check_commit_and_ci('org/repo', sha)
 
 
+def test_commit_preflight_ignores_candidate_dispatch_checks_only(monkeypatch):
+    sha = 'a' * 40
+    checks = {
+        'check_runs': [
+            {
+                'id': 10,
+                'name': 'build',
+                'check_suite': {'id': 100},
+                'app': {'id': 1},
+                'status': 'completed',
+                'conclusion': 'failure',
+                'started_at': '2026-01-02T00:00:00Z',
+            },
+            {
+                'id': 11,
+                'name': 'unit',
+                'check_suite': {'id': 101},
+                'app': {'id': 1},
+                'status': 'completed',
+                'conclusion': 'success',
+                'started_at': '2026-01-01T00:00:00Z',
+            },
+        ]
+    }
+    workflow_runs = {
+        'workflow_runs': [
+            {'check_suite_id': 100, 'event': 'repository_dispatch'},
+            {'check_suite_id': 101, 'event': 'push'},
+        ]
+    }
+
+    def fake_gh(*args, **kwargs):
+        endpoint = " ".join(args)
+        if endpoint.endswith('/check-runs?per_page=100'):
+            return json.dumps(checks)
+        if '/actions/runs?' in endpoint:
+            return json.dumps(workflow_runs)
+        return json.dumps({'sha': sha})
+
+    monkeypatch.setattr(coordinator, 'gh', fake_gh)
+    coordinator.check_commit_and_ci('org/repo', sha)
+
+    workflow_runs['workflow_runs'][1]['event'] = 'pull_request'
+    coordinator.check_commit_and_ci('org/repo', sha)
+
+    workflow_runs['workflow_runs'][1]['event'] = 'push'
+    checks['check_runs'][1]['conclusion'] = 'failure'
+    with pytest.raises(ValueError, match='CI is not green: unit'):
+        coordinator.check_commit_and_ci('org/repo', sha)
+
+
 def test_android_candidate_is_pinned_to_common_source_sha(monkeypatch):
     common_sha = 'a' * 40
     android_sha = 'b' * 40

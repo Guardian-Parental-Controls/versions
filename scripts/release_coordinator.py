@@ -70,6 +70,19 @@ def check_source_ref(component: dict[str, Any]) -> None:
         raise ValueError(f"{repo}:{component['tag']} points to {tag_object_sha}, not {ref}")
 
 
+def workflow_events_by_check_suite(payload: Any) -> dict[int, str]:
+    """Index Actions workflow events by check-suite id, including paginated output."""
+    pages = payload if isinstance(payload, list) else [payload]
+    events: dict[int, str] = {}
+    for page in pages:
+        for workflow_run in page.get("workflow_runs", []):
+            suite_id = workflow_run.get("check_suite_id")
+            event = workflow_run.get("event")
+            if suite_id is not None and isinstance(event, str):
+                events[int(suite_id)] = event
+    return events
+
+
 def check_commit_and_ci(repo: str, ref: str) -> None:
     commit = json.loads(gh("api", f"repos/{repo}/commits/{ref}"))
     if commit.get("sha") != ref:
@@ -79,6 +92,23 @@ def check_commit_and_ci(repo: str, ref: str) -> None:
     runs = checks.get("check_runs", [])
     if not runs:
         raise ValueError(f"{repo}@{ref}: no CI check runs found; refusing release")
+    workflow_pages = json.loads(
+        gh(
+            "api",
+            "--paginate",
+            "--slurp",
+            f"repos/{repo}/actions/runs?head_sha={ref}&per_page=100",
+        )
+    )
+    workflow_events = workflow_events_by_check_suite(workflow_pages)
+    runs = [
+        run
+        for run in runs
+        if workflow_events.get(int((run.get("check_suite") or {}).get("id", -1)))
+        != "repository_dispatch"
+    ]
+    if not runs:
+        raise ValueError(f"{repo}@{ref}: no source CI check runs found; refusing release")
     latest_by_context: dict[tuple[str, str], tuple[str, int, dict[str, Any]]] = {}
     for run in runs:
         app = run.get("app") or {}

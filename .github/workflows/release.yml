@@ -47,6 +47,7 @@ jobs:
           private-key: ${{ secrets.GUARDIAN_VERSIONS_PRIVATE_KEY }}
           owner: Guardian-Parental-Controls
           repositories: ${{ env.SOURCE_REPOSITORIES }}
+          permission-actions: read
           permission-checks: read
           permission-contents: read
 
