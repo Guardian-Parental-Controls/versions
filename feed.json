@@ -4,69 +4,71 @@
       "artifacts": [
         {
           "id": "android-apk",
-          "url": "https://github.com/Guardian-Parental-Controls/agent-android/releases/download/v1.0.0/guardian-android-agent-v1.0.0.apk"
+          "signature_checksum": "CLsltWnVBIrsLtJBXIyll5bWDbRW73T55wgzI9svGRo",
+          "url": "https://github.com/Guardian-Parental-Controls/agent-android/releases/download/v1.0.2/guardian-android-agent-v1.0.2.apk"
         }
       ],
       "min_server": "1.0.0",
       "minimum_supported_version": "1.0.0",
       "protocol_version": 1,
       "repository": "https://github.com/Guardian-Parental-Controls/agent-android",
-      "version": "1.0.0"
+      "version": "1.0.2"
     },
     "agent-common": {
       "artifacts": [],
       "minimum_supported_version": "1.0.0",
       "protocol_version": 1,
       "repository": "https://github.com/Guardian-Parental-Controls/agent-common",
-      "version": "1.0.0"
+      "version": "1.0.2"
     },
     "agent-linux": {
       "artifacts": [
         {
-          "checksum_url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.0/guardian-agent-x86_64-unknown-linux-gnu.tar.gz.sha256",
+          "checksum_url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.2/guardian-agent-x86_64-unknown-linux-gnu.tar.gz.sha256",
           "id": "linux-x86_64",
-          "url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.0/guardian-agent-x86_64-unknown-linux-gnu.tar.gz"
+          "url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.2/guardian-agent-x86_64-unknown-linux-gnu.tar.gz"
         },
         {
-          "checksum_url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.0/guardian-agent-aarch64-unknown-linux-gnu.tar.gz.sha256",
+          "checksum_url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.2/guardian-agent-aarch64-unknown-linux-gnu.tar.gz.sha256",
           "id": "linux-aarch64",
-          "url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.0/guardian-agent-aarch64-unknown-linux-gnu.tar.gz"
+          "url": "https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.0.2/guardian-agent-aarch64-unknown-linux-gnu.tar.gz"
         }
       ],
-      "install_script": "https://raw.githubusercontent.com/Guardian-Parental-Controls/agent-linux/v1.0.0/scripts/install-agent.sh",
+      "install_script": "https://raw.githubusercontent.com/Guardian-Parental-Controls/agent-linux/v1.0.2/scripts/install-agent.sh",
       "min_server": "1.0.0",
       "minimum_supported_version": "1.0.0",
       "protocol_version": 1,
       "repository": "https://github.com/Guardian-Parental-Controls/agent-linux",
-      "version": "1.0.0"
+      "version": "1.0.2"
     },
     "agent-windows": {
       "artifacts": [
         {
-          "checksum_url": "https://github.com/Guardian-Parental-Controls/agent-windows/releases/download/v1.0.0/guardian-agent-x86_64-pc-windows-msvc.msi.sha256",
+          "checksum_url": "https://github.com/Guardian-Parental-Controls/agent-windows/releases/download/v1.0.2/guardian-agent-x86_64-pc-windows-msvc.msi.sha256",
           "id": "windows-x86_64",
-          "url": "https://github.com/Guardian-Parental-Controls/agent-windows/releases/download/v1.0.0/guardian-agent-x86_64-pc-windows-msvc.msi"
+          "url": "https://github.com/Guardian-Parental-Controls/agent-windows/releases/download/v1.0.2/guardian-agent-x86_64-pc-windows-msvc.msi"
         }
       ],
       "min_server": "1.0.0",
       "minimum_supported_version": "1.0.0",
       "protocol_version": 1,
       "repository": "https://github.com/Guardian-Parental-Controls/agent-windows",
-      "version": "1.0.0"
+      "version": "1.0.2"
     },
     "platform": {
       "artifacts": [
         {
           "id": "container",
-          "url": "ghcr.io/guardian-parental-controls/platform-server:v1.0.1"
+          "url": "ghcr.io/guardian-parental-controls/platform-server:v1.0.2"
         }
       ],
       "minimum_supported_version": "1.0.0",
       "protocol_version": 1,
       "repository": "https://github.com/Guardian-Parental-Controls/platform",
-      "version": "1.0.1"
+      "translations_revision": "d780a2c474766e3a0b5b6a744b80eaaab848bb76",
+      "version": "1.0.2"
     }
   },
-  "generated_at": "2026-09-11T15:00:56.003392Z",
+  "generated_at": "2026-12-03T22:16:53.680969Z",
   "schema_version": 1
 }
