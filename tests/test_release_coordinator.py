@@ -177,6 +177,32 @@ def test_android_candidate_is_pinned_to_common_source_sha(monkeypatch):
     assert payloads[0]['client_payload']['agent_common_ref'] == common_sha
 
 
+def test_find_run_ignores_successful_candidate_from_stale_source(monkeypatch):
+    component = {
+        'id': 'agent-linux',
+        'repository': 'https://github.com/Guardian-Parental-Controls/agent-linux',
+        'source_ref': 'b' * 40,
+    }
+    calls = []
+
+    def fake_gh(*args, **kwargs):
+        calls.append(args)
+        return json.dumps([
+            {
+                'databaseId': 123,
+                'status': 'completed',
+                'conclusion': 'success',
+                'displayTitle': 'Release candidate 1.0.2-issue-1',
+                'headSha': 'a' * 40,
+            }
+        ])
+
+    monkeypatch.setattr(coordinator, 'gh', fake_gh)
+
+    assert coordinator.find_run(component, '1.0.2-issue-1') is None
+    assert 'headSha' in calls[0][-1]
+
+
 def test_ensure_source_tag_creates_missing_tag_at_pinned_commit(monkeypatch):
     sha = 'a' * 40
     resolved = iter([None, sha])

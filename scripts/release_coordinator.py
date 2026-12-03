@@ -193,13 +193,21 @@ def find_run(component: dict[str, Any], release_run_id: str) -> dict[str, Any] |
         "--limit",
         "30",
         "--json",
-        "databaseId,status,conclusion,displayTitle",
+        "databaseId,status,conclusion,displayTitle,headSha",
     )
     runs = json.loads(output)
     expected_title = f"Release candidate {release_run_id}"
     if component["id"] == "platform":
         expected_title = f"Server image candidate {release_run_id}"
-    return next((run for run in runs if run.get("displayTitle") == expected_title), None)
+    return next(
+        (
+            run
+            for run in runs
+            if run.get("displayTitle") == expected_title
+            and run.get("headSha") == component["source_ref"]
+        ),
+        None,
+    )
 
 
 def wait_for_builds(manifest: dict[str, Any], release_run_id: str, timeout_seconds: int) -> None:
