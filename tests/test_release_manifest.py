@@ -38,6 +38,17 @@ def manifest():
                     'url': f'https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.1.0/{name}',
                     'checksum_url': f'https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.1.0/{checksum}',
                 })
+            name = 'guardian-overlay-x86_64-unknown-linux-gnu.tar.gz'
+            checksum = f'{name}.sha256'
+            assets.extend([
+                {'name': name},
+                {'name': checksum, 'checksum_for': name},
+            ])
+            artifacts.append({
+                'id': 'linux-overlay-x86_64',
+                'url': f'https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.1.0/{name}',
+                'checksum_url': f'https://github.com/Guardian-Parental-Controls/agent-linux/releases/download/v1.1.0/{checksum}',
+            })
         elif component_id == 'agent-windows':
             name = 'guardian-agent-x86_64-pc-windows-msvc.msi'
             checksum = f'{name}.sha256'

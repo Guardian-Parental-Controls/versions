@@ -317,6 +317,17 @@ def build_manifest(
                     "url": _asset_url(component_id, version, name),
                     "checksum_url": _asset_url(component_id, version, checksum),
                 })
+            overlay_name = "guardian-overlay-x86_64-unknown-linux-gnu.tar.gz"
+            overlay_checksum = f"{overlay_name}.sha256"
+            expected.extend([
+                {"name": overlay_name},
+                {"name": overlay_checksum, "checksum_for": overlay_name},
+            ])
+            artifacts.append({
+                "id": "linux-overlay-x86_64",
+                "url": _asset_url(component_id, version, overlay_name),
+                "checksum_url": _asset_url(component_id, version, overlay_checksum),
+            })
             record["artifacts"] = artifacts
             record["install_script"] = re.sub(
                 r"v[0-9]+\.[0-9]+\.[0-9]+", f"v{version}", record["install_script"]

@@ -43,6 +43,28 @@ def test_version_floor_allows_platform_version_above_all_component_versions():
     )
 
 
+def test_build_manifest_publishes_linux_overlay_artifact():
+    sources = {name: "a" * 40 for name in release_request.REPOSITORIES}
+    manifest = release_request.build_manifest("1.1.1", sources, "1.1.0")
+    linux = next(item for item in manifest["components"] if item["id"] == "agent-linux")
+
+    overlay = next(
+        artifact
+        for artifact in linux["record"]["artifacts"]
+        if artifact["id"] == "linux-overlay-x86_64"
+    )
+    assert overlay["url"].endswith(
+        "/v1.1.1/guardian-overlay-x86_64-unknown-linux-gnu.tar.gz"
+    )
+    assert overlay["checksum_url"].endswith(
+        "/v1.1.1/guardian-overlay-x86_64-unknown-linux-gnu.tar.gz.sha256"
+    )
+    assert any(
+        asset["name"] == "guardian-overlay-x86_64-unknown-linux-gnu.tar.gz"
+        for asset in linux["expected_assets"]
+    )
+
+
 @pytest.mark.parametrize(
     "payload",
     [
