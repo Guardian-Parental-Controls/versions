@@ -85,6 +85,77 @@ def test_release_please_pr_output_requires_branch_and_number():
         decode_release_please_pr({"headBranchName": "release-please--branches--main"})
 
 
+@pytest.mark.parametrize("payload", ["", " \n\t"])
+def test_empty_release_please_pr_output_reports_blocker(payload):
+    with pytest.raises(ValueError, match="untagged merged release PRs") as error:
+        decode_release_please_pr(payload)
+    assert not isinstance(error.value, json.JSONDecodeError)
+
+
+def test_malformed_release_please_pr_output_reports_invalid_json():
+    with pytest.raises(ValueError, match="invalid pull request JSON"):
+        decode_release_please_pr("not JSON")
+
+
+@pytest.mark.parametrize("branch_key", ["headBranchName", "headRefName"])
+def test_record_pr_cli_emits_normalized_workflow_outputs(
+    monkeypatch, tmp_path, capsys, branch_key
+):
+    state = {"issue_number": 3}
+    state_path = tmp_path / "state.json"
+    state_path.write_text(json.dumps(state))
+    recorded = []
+    monkeypatch.setenv("ISSUE_TOKEN", "issue-token")
+    monkeypatch.setattr(
+        release_request, "record_release_pr", lambda *args: recorded.append(args)
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "release_request.py", "record-pr", "--state", str(state_path),
+            "--pr-json", json.dumps({
+                "number": 17, branch_key: "release-please--branches--main",
+            }),
+        ],
+    )
+
+    assert release_request.main() == 0
+
+    assert recorded == [(
+        state,
+        {"number": 17, "headRefName": "release-please--branches--main"},
+        "issue-token",
+    )]
+    assert capsys.readouterr().out == (
+        "number=17\nbranch=release-please--branches--main\n"
+    )
+
+
+def test_record_pr_cli_rejects_empty_output_before_recording(
+    monkeypatch, tmp_path, capsys
+):
+    state_path = tmp_path / "state.json"
+    state_path.write_text('{"issue_number": 3}')
+    monkeypatch.setattr(
+        release_request, "record_release_pr",
+        lambda *args: pytest.fail("empty output must not be recorded"),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "release_request.py", "record-pr", "--state", str(state_path),
+            "--pr-json", "",
+        ],
+    )
+
+    with pytest.raises(ValueError, match="did not create or return a pull request"):
+        release_request.main()
+
+    assert capsys.readouterr().out == ""
+
+
 def test_update_pr_body_cli_uses_write_token(monkeypatch, tmp_path):
     state_path = tmp_path / 'state.json'
     state_path.write_text(json.dumps({'release_pr_number': 2}))
