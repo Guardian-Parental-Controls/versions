@@ -585,6 +585,11 @@ def create_release_marker(state: dict[str, Any], token: str) -> str:
 
 def decode_release_please_pr(value: str | dict[str, Any]) -> dict[str, Any]:
     if isinstance(value, str):
+        if not value.strip():
+            raise ValueError(
+                "Release Please did not create or return a pull request. "
+                "Check the Release Please step for untagged merged release PRs or other blockers."
+            )
         try:
             pr = json.loads(value)
         except json.JSONDecodeError as error:
@@ -737,6 +742,7 @@ def main() -> int:
         state = json.loads(args.state.read_text(encoding="utf-8"))
         pr = decode_release_please_pr(args.pr_json)
         record_release_pr(state, pr, issue_token)
+        print(f"number={pr['number']}\nbranch={pr['headRefName']}")
     elif args.command == "update-pr-body":
         state = json.loads(args.state.read_text(encoding="utf-8"))
         if not state.get("release_pr_number"):

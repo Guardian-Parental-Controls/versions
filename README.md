@@ -18,6 +18,9 @@ from those records.
    updated component records and feed, advances `release-baselines.json`, and
    includes aggregated notes from the agents, docs, platform, and translations
    repositories. The request issue is closed after the PR is ready.
+   Before opening the next PR, Release Please tags and publishes any previously
+   merged release PR. Do not disable GitHub release creation: an untagged merged
+   PR blocks subsequent release PRs.
 
 If a Release Please PR is already open when a request is processed, the new
 issue is closed without starting another release. If a release fails, its
