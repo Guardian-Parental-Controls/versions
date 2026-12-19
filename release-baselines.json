@@ -2,11 +2,11 @@
   "repositories": {
     "agent-android": "a8ebadc821840c57f9decbb8fdc8887499d428e7",
     "agent-common": "7512a6d84a92a6e4359c558736b55c80cffb891b",
-    "agent-linux": "44171e9f3a076fc992d7c78a4bcae7b06cfac288",
-    "agent-windows": "7e20ec6528b945322c906e1d243a6d8aef6bf6c0",
-    "docs": "7de05440eba02c14b576c9e5d075c9c70592f29d",
-    "platform": "21a28b783d5e72daeb447fa64b3503ade89dd62a",
+    "agent-linux": "976efa1dc137a40a6a0afc178987fa2d50f0b13c",
+    "agent-windows": "ec9814cf89647504545519181ba773d7203cdbec",
+    "docs": "80c23e8615571777c61b861dfaaa016ca09be310",
+    "platform": "c8bf43105fc702346a28f6372979b9ce6e5456eb",
     "translations": "d780a2c474766e3a0b5b6a744b80eaaab848bb76"
   },
-  "version": "1.0.2"
+  "version": "1.1.0"
 }
