@@ -2,12 +2,12 @@
   "artifacts": [
     {
       "id": "container",
-      "url": "ghcr.io/guardian-parental-controls/platform-server:v1.1.0"
+      "url": "ghcr.io/guardian-parental-controls/platform-server:v1.2.0"
     }
   ],
   "minimum_supported_version": "1.0.0",
   "protocol_version": 1,
   "repository": "https://github.com/Guardian-Parental-Controls/platform",
-  "translations_revision": "d780a2c474766e3a0b5b6a744b80eaaab848bb76",
-  "version": "1.1.0"
+  "translations_revision": "b15bc3caa7a88010d35a5ee79f4e74f839c51fab",
+  "version": "1.2.0"
 }
