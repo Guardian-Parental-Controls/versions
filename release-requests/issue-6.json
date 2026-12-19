@@ -1,0 +1,13 @@
+{
+  "issue": "https://github.com/Guardian-Parental-Controls/versions/issues/6",
+  "sources": {
+    "agent-android": "e61091cfcf4730106bf192702f711861de55c90f",
+    "agent-common": "7512a6d84a92a6e4359c558736b55c80cffb891b",
+    "agent-linux": "c61e29fc64c51fde48b6fee54f2defd0b9388541",
+    "agent-windows": "217270136bb1fbdb6e4d7c3d8a0dcf155ecd25ad",
+    "docs": "2d2a13029cef042b26574e7f2dd1ffbef3407921",
+    "platform": "1a5c6ef1f439b4bb0765dc6ea2922aa2520b24b0",
+    "translations": "b15bc3caa7a88010d35a5ee79f4e74f839c51fab"
+  },
+  "version": "1.2.0"
+}
